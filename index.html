@@ -28,7 +28,7 @@ header p { margin: 0; opacity: .9; }
 
 main {
   width: min(1050px, 94%);
-  margin: 22px auto 40px;
+  margin: 22px auto 90px;
 }
 
 .toolbar {
@@ -113,23 +113,64 @@ button {
   color: white;
 }
 
-/* قسم الميزان */
-.scale {
-  background: white;
-  border: 1px solid #d1d5db;
-  border-radius: 13px;
-  padding: 18px;
-  margin-top: 25px;
+/* زر الميزان الثابت */
+.floating-scale {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  z-index: 1000;
+  background: #14532d;
+  color: white;
+  padding: 15px 22px;
+  border-radius: 30px;
+  box-shadow: 0 4px 15px #0003;
 }
 
-.scale h2 { margin-top: 0; }
+/* نافذة الميزان */
+.scale-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #0008;
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+}
 
-.scale select, .scale input {
+.scale-modal.show {
+  display: flex;
+}
+
+.scale-box {
+  background: white;
+  width: min(430px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: 16px;
+}
+
+.scale-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.scale-header h2 { margin-top: 0; }
+
+.scale-header button {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.scale-box select,
+.scale-box input {
   width: 100%;
   margin: 8px 0 14px;
 }
 
-.scale label {
+.scale-box label {
   display: block;
   font-weight: bold;
   margin-top: 12px;
@@ -137,7 +178,7 @@ button {
 
 .scale-modes {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   margin: 15px 0;
 }
 
@@ -153,8 +194,8 @@ button {
 
 .presets {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
+  flex-wrap: wrap;
   margin: 10px 0;
 }
 
@@ -166,10 +207,10 @@ button {
 .result {
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
+  padding: 14px;
   border-radius: 10px;
-  padding: 15px;
-  margin-top: 15px;
   text-align: center;
+  margin-top: 12px;
 }
 
 .result strong {
@@ -189,8 +230,10 @@ button {
 .scale-message {
   color: #6b7280;
   font-size: 14px;
+  margin: 10px 0;
 }
 
+/* السلة */
 .cart {
   background: white;
   border-radius: 13px;
@@ -265,6 +308,7 @@ button {
 <main>
 
   <div class="toolbar">
+
     <input id="search" type="search"
       placeholder="ابحث باسم المنتج أو الباركود...">
 
@@ -279,6 +323,7 @@ button {
     <button class="reload" id="reload">
       تحديث المنتجات
     </button>
+
   </div>
 
   <div id="status" class="status">
@@ -287,70 +332,87 @@ button {
 
   <section id="products" class="products"></section>
 
-  <!-- قسم الميزان -->
-  <section class="scale">
+  <!-- زر الميزان -->
+  <button id="openScale" class="floating-scale">
+    ⚖️ الميزان
+  </button>
 
-    <h2>⚖️ الميزان الإلكتروني</h2>
-    <p>اختار منتج موزون واحسب السعر أو الوزن.</p>
+  <!-- نافذة الميزان -->
+  <div id="scaleModal" class="scale-modal">
 
-    <label for="scaleProduct">اختار المنتج:</label>
-    <select id="scaleProduct">
-      <option value="">جاري تحميل المنتجات...</option>
-    </select>
+    <div class="scale-box">
 
-    <div id="scaleInfo" class="scale-message">
-      اختار منتج باش تبدأ الحساب.
-    </div>
+      <div class="scale-header">
+        <h2>⚖️ الميزان</h2>
+        <button id="closeScale">✕</button>
+      </div>
 
-    <div class="scale-modes">
-      <button id="weightMode" class="active">
-        حساب السعر بالوزن
+      <label for="scaleProduct">اختار المنتج:</label>
+
+      <select id="scaleProduct">
+        <option value="">اختار منتج موزون</option>
+      </select>
+
+      <div id="scaleInfo" class="scale-message">
+        اختار المنتج للبدء.
+      </div>
+
+      <div class="scale-modes">
+
+        <button id="weightMode" class="active">
+          الوزن ← السعر
+        </button>
+
+        <button id="amountMode">
+          المبلغ ← الوزن
+        </button>
+
+      </div>
+
+      <!-- حساب السعر بالوزن -->
+      <div id="weightPanel">
+
+        <label for="grams">الوزن بالغرام:</label>
+
+        <input id="grams" type="number"
+          min="1" placeholder="مثلاً 100">
+
+        <div class="presets">
+          <button data-grams="250">250 g</button>
+          <button data-grams="500">500 g</button>
+          <button data-grams="1000">1 kg</button>
+        </div>
+
+        <div class="result">
+          السعر:
+          <strong id="weightPrice">0 دج</strong>
+        </div>
+
+      </div>
+
+      <!-- حساب الوزن بالمبلغ -->
+      <div id="amountPanel" style="display:none;">
+
+        <label for="amount">المبلغ بالدينار:</label>
+
+        <input id="amount" type="number"
+          min="1" placeholder="مثلاً 35">
+
+        <div class="result">
+          الوزن:
+          <strong id="amountWeight">0 g</strong>
+        </div>
+
+      </div>
+
+      <button id="addScaleCart" class="scale-add">
+        أضف إلى السلة
       </button>
 
-      <button id="amountMode">
-        حساب الوزن بالمبلغ
-      </button>
-    </div>
-
-    <div id="weightPanel">
-
-      <label for="grams">دخل الوزن بالغرام:</label>
-      <input id="grams" type="number"
-        min="1" placeholder="مثلاً 100">
-
-      <div class="presets">
-        <button data-grams="250">250 g</button>
-        <button data-grams="500">500 g</button>
-        <button data-grams="1000">1 kg</button>
-      </div>
-
-      <div class="result">
-        السعر:
-        <strong id="weightPrice">0 دج</strong>
-      </div>
+      <div id="scaleMessage" class="scale-message"></div>
 
     </div>
-
-    <div id="amountPanel" style="display:none;">
-
-      <label for="amount">دخل المبلغ بالدينار:</label>
-      <input id="amount" type="number"
-        min="1" placeholder="مثلاً 35">
-
-      <div class="result">
-        الوزن:
-        <strong id="amountWeight">0 g</strong>
-      </div>
-
-    </div>
-
-    <button id="addScaleCart" class="scale-add">
-      أضف الوزن إلى السلة
-    </button>
-
-    <div id="scaleMessage" class="scale-message"></div>
-
-  </section>
+  </div>
 
   <!-- السلة -->
   <section class="cart">
@@ -372,10 +434,11 @@ button {
 
 <script>
 
-// Supabase
+// إعدادات Supabase
 const SUPABASE_URL = "https://lsimjdfeinxepiowsyoz.supabase.co";
 const SUPABASE_KEY = "sb_publishable_yC40ye8oTHcHvj7Idar5zg_q8AWQJge";
 
+// عناصر الصفحة
 const productsElement = document.getElementById("products");
 const statusElement = document.getElementById("status");
 const searchElement = document.getElementById("search");
@@ -399,21 +462,45 @@ const amountPanel = document.getElementById("amountPanel");
 const weightMode = document.getElementById("weightMode");
 const amountMode = document.getElementById("amountMode");
 
+const scaleModal = document.getElementById("scaleModal");
+
 let products = [];
 let selectedCategory = "";
 let scaleMode = "weight";
 
 const cart = new Map();
 
+// تنسيق السعر
 function money(value) {
   return Number(value || 0).toLocaleString("fr-FR") + " دج";
 }
 
+// فتح وإغلاق نافذة الميزان
+document.getElementById("openScale").addEventListener("click", () => {
+  scaleModal.classList.add("show");
+});
+
+document.getElementById("closeScale").addEventListener("click", () => {
+  scaleModal.classList.remove("show");
+});
+
+scaleModal.addEventListener("click", (event) => {
+  if (event.target === scaleModal) {
+    scaleModal.classList.remove("show");
+  }
+});
+
 // إظهار وإخفاء التصنيفات
 filterBtn.addEventListener("click", () => {
+
   const isHidden = categoryFilter.style.display === "none";
+
   categoryFilter.style.display = isHidden ? "block" : "none";
-  filterBtn.textContent = isHidden ? "Filtrage ▲" : "Filtrage ▼";
+
+  filterBtn.textContent = isHidden
+    ? "Filtrage ▲"
+    : "Filtrage ▼";
+
 });
 
 // تحميل التصنيفات
@@ -431,22 +518,31 @@ function loadCategories() {
     '<option value="">Tous les catégories</option>';
 
   categories.forEach(category => {
+
     const option = document.createElement("option");
+
     option.value = category;
     option.textContent = category;
+
     categoryFilter.appendChild(option);
+
   });
 
   if (categories.includes(selectedCategory)) {
     categoryFilter.value = selectedCategory;
   } else {
     selectedCategory = "";
+    categoryFilter.value = "";
   }
 }
 
+// تغيير الصنف
 categoryFilter.addEventListener("change", () => {
+
   selectedCategory = categoryFilter.value;
+
   renderProducts();
+
 });
 
 // تحميل المنتجات من Supabase
@@ -489,14 +585,18 @@ async function loadProducts() {
     statusElement.innerHTML =
       '<div class="error">ما قدرناش نجيبو المنتجات.<br><small></small></div>';
 
-    statusElement.querySelector("small").textContent = error.message;
+    statusElement.querySelector("small").textContent =
+      error.message;
+
   }
 }
 
-// عرض منتجات الميزان
+// تحميل المنتجات الموزونة
 function loadScaleProducts() {
 
-  const weightedProducts = products.filter(p => p.type === "weight");
+  const weightedProducts = products.filter(p =>
+    String(p.type || "").trim().toLowerCase() === "weight"
+  );
 
   scaleProduct.innerHTML =
     '<option value="">اختار منتج موزون</option>';
@@ -504,26 +604,38 @@ function loadScaleProducts() {
   weightedProducts.forEach(product => {
 
     const option = document.createElement("option");
+
     option.value = product.id;
     option.textContent = product.name;
 
     scaleProduct.appendChild(option);
+
   });
 
   if (weightedProducts.length === 0) {
+
     scaleInfo.textContent =
       "ما كاين حتى منتج موزون. تأكد من type = weight في قاعدة البيانات.";
+
+  } else {
+
+    scaleInfo.textContent =
+      "عدد المنتجات الموزونة: " + weightedProducts.length;
+
   }
 }
 
-// المنتج المختار في الميزان
+// الحصول على المنتج المختار
 function getScaleProduct() {
+
   return products.find(p =>
     String(p.id) === scaleProduct.value &&
-    p.type === "weight"
+    String(p.type || "").trim().toLowerCase() === "weight"
   );
+
 }
 
+// اختيار منتج الميزان
 scaleProduct.addEventListener("change", () => {
 
   const product = getScaleProduct();
@@ -534,11 +646,16 @@ scaleProduct.addEventListener("change", () => {
   calculateScale();
 
   if (product) {
+
     scaleInfo.textContent =
       product.name + " — " + money(product.price) + " للكيلوغرام";
+
   } else {
+
     scaleInfo.textContent = "اختار منتج باش تبدأ الحساب.";
+
   }
+
 });
 
 // تغيير طريقة الحساب
@@ -556,6 +673,7 @@ function setScaleMode(mode) {
   amountMode.classList.toggle("active", mode === "amount");
 
   document.getElementById("scaleMessage").textContent = "";
+
 }
 
 weightMode.addEventListener("click", () => {
@@ -566,14 +684,16 @@ amountMode.addEventListener("click", () => {
   setScaleMode("amount");
 });
 
-// الحساب
+// حساب السعر والوزن
 function calculateScale() {
 
   const product = getScaleProduct();
 
   if (!product || Number(product.price) <= 0) {
+
     weightPrice.textContent = "0 دج";
     amountWeight.textContent = "0 g";
+
     return;
   }
 
@@ -592,30 +712,41 @@ function calculateScale() {
     amount > 0
       ? Math.round(calculatedGrams).toLocaleString("fr-FR") + " g"
       : "0 g";
+
 }
 
 gramsInput.addEventListener("input", calculateScale);
 amountInput.addEventListener("input", calculateScale);
 
-// أوزان جاهزة
+// الأوزان الجاهزة
 document.querySelectorAll("[data-grams]").forEach(button => {
 
   button.addEventListener("click", () => {
 
     gramsInput.value = button.dataset.grams;
+
     setScaleMode("weight");
+
     calculateScale();
 
   });
+
 });
 
-// إضافة الوزن المحسوب إلى السلة
+// إضافة الوزن إلى السلة
 document.getElementById("addScaleCart").addEventListener("click", () => {
 
   const product = getScaleProduct();
 
   if (!product) {
     alert("اختار منتج موزون أولاً.");
+    return;
+  }
+
+  const pricePerKg = Number(product.price);
+
+  if (!Number.isFinite(pricePerKg) || pricePerKg <= 0) {
+    alert("سعر المنتج غير صحيح.");
     return;
   }
 
@@ -626,23 +757,24 @@ document.getElementById("addScaleCart").addEventListener("click", () => {
 
     grams = Number(gramsInput.value);
 
-    if (!grams || grams <= 0) {
+    if (!Number.isFinite(grams) || grams <= 0) {
       alert("دخل وزن صحيح.");
       return;
     }
 
-    price = Number(product.price) * grams / 1000;
+    price = pricePerKg * grams / 1000;
 
   } else {
 
     price = Number(amountInput.value);
 
-    if (!price || price <= 0) {
+    if (!Number.isFinite(price) || price <= 0) {
       alert("دخل مبلغ صحيح.");
       return;
     }
 
-    grams = price * 1000 / Number(product.price);
+    grams = price * 1000 / pricePerKg;
+
   }
 
   const finalPrice = Math.round(price * 100) / 100;
@@ -659,12 +791,16 @@ document.getElementById("addScaleCart").addEventListener("click", () => {
   const current = cart.get(key);
 
   if (current) {
+
     current.quantity += 1;
+
   } else {
+
     cart.set(key, {
       product: cartProduct,
       quantity: 1
     });
+
   }
 
   renderCart();
@@ -682,7 +818,9 @@ function renderProducts() {
   const filtered = products.filter(product => {
 
     const name = (product.name || "").toLowerCase();
+
     const category = (product.catigory || "").trim();
+
     const barcode = String(product.barcode || "").toLowerCase();
 
     const matchesSearch =
@@ -694,13 +832,16 @@ function renderProducts() {
       !selectedCategory || category === selectedCategory;
 
     return matchesSearch && matchesCategory;
+
   });
 
   productsElement.innerHTML = "";
 
   if (!filtered.length) {
+
     productsElement.innerHTML =
       '<div class="empty">ما لقيناش منتجات تطابق البحث.</div>';
+
     return;
   }
 
@@ -709,9 +850,11 @@ function renderProducts() {
     const card = document.createElement("article");
     card.className = "product";
 
+    // صورة المنتج
     if (product.image_url) {
 
       const img = document.createElement("img");
+
       img.src = product.image_url;
       img.alt = product.name || "Product";
 
@@ -720,67 +863,87 @@ function renderProducts() {
       };
 
       card.appendChild(img);
+
     }
 
+    // اسم المنتج
     const name = document.createElement("h3");
     name.textContent = product.name || "منتج بدون اسم";
 
+    // الصنف
     const category = document.createElement("div");
     category.className = "category";
     category.textContent = product.catigory || "بدون صنف";
 
+    // السعر
     const price = document.createElement("div");
     price.className = "price";
 
-    price.textContent = product.type === "weight"
+    const isWeighted =
+      String(product.type || "").trim().toLowerCase() === "weight";
+
+    price.textContent = isWeighted
       ? money(product.price) + " / kg"
       : money(product.price);
 
+    // زر المنتج
     const addButton = document.createElement("button");
     addButton.className = "add";
 
-    if (product.type === "weight") {
+    if (isWeighted) {
+
       addButton.textContent = "احسب في الميزان";
 
       addButton.addEventListener("click", () => {
+
         scaleProduct.value = String(product.id);
+
         scaleProduct.dispatchEvent(new Event("change"));
 
-        document.querySelector(".scale").scrollIntoView({
-          behavior: "smooth"
-        });
+        scaleModal.classList.add("show");
+
       });
 
     } else {
+
       addButton.textContent = "أضف إلى السلة";
 
       addButton.addEventListener("click", () => {
         addToCart(product);
       });
+
     }
 
     card.append(name, category, price, addButton);
+
     productsElement.appendChild(card);
 
   });
+
 }
 
 // إضافة المنتجات العادية للسلة
 function addToCart(product) {
 
   const key = String(product.id);
+
   const current = cart.get(key);
 
   if (current) {
+
     current.quantity += 1;
+
   } else {
+
     cart.set(key, {
       product,
       quantity: 1
     });
+
   }
 
   renderCart();
+
 }
 
 // تغيير الكمية
@@ -797,9 +960,10 @@ function changeQuantity(key, amount) {
   }
 
   renderCart();
+
 }
 
-// عرض السلة
+// عرض السلة وحساب المجموع
 function renderCart() {
 
   cartElement.innerHTML = "";
@@ -807,8 +971,10 @@ function renderCart() {
   let total = 0;
 
   if (cart.size === 0) {
+
     cartElement.innerHTML =
       '<div class="empty">السلة فارغة حالياً.</div>';
+
   }
 
   cart.forEach((item, key) => {
@@ -852,11 +1018,15 @@ function renderCart() {
     remove.textContent = "حذف";
 
     remove.addEventListener("click", () => {
+
       cart.delete(key);
+
       renderCart();
+
     });
 
     controls.append(minus, quantity, plus, remove);
+
     row.append(name, controls);
 
     cartElement.appendChild(row);
@@ -864,11 +1034,13 @@ function renderCart() {
   });
 
   totalElement.textContent = money(total);
+
 }
 
-// البحث والتحديث
+// البحث
 searchElement.addEventListener("input", renderProducts);
 
+// تحديث المنتجات
 document.getElementById("reload")
   .addEventListener("click", loadProducts);
 
