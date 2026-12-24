@@ -762,6 +762,12 @@ main {
       <span>المجموع:</span>
       <span id="total">0 دج</span>
     </div>
+  <form id="checkoutForm" style="margin-top:16px">
+      <label for="orderPhone">رقم الهاتف لإرسال الطلب</label>
+      <input id="orderPhone" type="tel" dir="ltr" required pattern="0[567][0-9]{8}" maxlength="10" placeholder="0550123456" style="width:100%;padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px">
+      <button id="sendOrder" class="add" type="submit" style="width:100%">📦 إرسال الطلب</button>
+      <p id="orderMessage" role="status"></p>
+  </form>
   </section>
 
 </main>
@@ -1435,6 +1441,39 @@ searchElement.addEventListener("input", renderProducts);
 
 // REFRESH
 document.getElementById("reload").addEventListener("click", loadProducts);
+
+// SEND THE CURRENT CART TO THE STORE
+document.getElementById("checkoutForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const message = document.getElementById("orderMessage");
+  const button = document.getElementById("sendOrder");
+  if (!cart.size) { message.textContent = "السلة فارغة"; return; }
+  if (!confirm("تأكيد إرسال الطلب؟")) return;
+  const items = [...cart.entries()].map(([key, item]) => {
+    if (key.startsWith("weight-")) {
+      const parts = key.split("-");
+      return {id: parts[1], quantity: item.quantity, grams: Number(parts[2])};
+    }
+    return {id: key, quantity: item.quantity};
+  });
+  button.disabled = true;
+  message.textContent = "جاري إرسال الطلب...";
+  try {
+    const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/place_order", {
+      method: "POST",
+      headers: {"apikey": SUPABASE_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify({p_phone: document.getElementById("orderPhone").value.trim(), p_items: items})
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || "تعذر إرسال الطلب");
+    cart.clear();
+    renderCart();
+    document.getElementById("orderPhone").value = "";
+    message.textContent = "تم إرسال الطلب بنجاح، رقم الطلب: " + result;
+  } catch (error) {
+    message.textContent = "تعذر إرسال الطلب: " + error.message;
+  } finally { button.disabled = false; }
+});
 
 // START
 loadProducts();
