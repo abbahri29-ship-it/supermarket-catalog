@@ -763,6 +763,10 @@ main {
       <span id="total">0 دج</span>
     </div>
   <form id="checkoutForm" style="margin-top:16px">
+      <label for="orderName">الاسم</label>
+      <input id="orderName" required maxlength="100" autocomplete="given-name" placeholder="الاسم" style="width:100%;padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px">
+      <label for="orderSurname">اللقب</label>
+      <input id="orderSurname" required maxlength="100" autocomplete="family-name" placeholder="اللقب" style="width:100%;padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px">
       <label for="orderPhone">رقم الهاتف لإرسال الطلب</label>
       <input id="orderPhone" type="tel" dir="ltr" required pattern="0[567][0-9]{8}" maxlength="10" placeholder="0550123456" style="width:100%;padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px">
       <button id="sendOrder" class="add" type="submit" style="width:100%">📦 إرسال الطلب</button>
@@ -1448,6 +1452,9 @@ document.getElementById("checkoutForm").addEventListener("submit", async event =
   const message = document.getElementById("orderMessage");
   const button = document.getElementById("sendOrder");
   if (!cart.size) { message.textContent = "السلة فارغة"; return; }
+  const name = document.getElementById("orderName").value.trim();
+  const surname = document.getElementById("orderSurname").value.trim();
+  if (!name || !surname) { message.textContent = "أدخل الاسم واللقب"; return; }
   if (!confirm("تأكيد إرسال الطلب؟")) return;
   const items = [...cart.entries()].map(([key, item]) => {
     if (key.startsWith("weight-")) {
@@ -1462,13 +1469,13 @@ document.getElementById("checkoutForm").addEventListener("submit", async event =
     const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/place_order", {
       method: "POST",
       headers: {"apikey": SUPABASE_KEY, "Content-Type": "application/json"},
-      body: JSON.stringify({p_phone: document.getElementById("orderPhone").value.trim(), p_items: items})
+      body: JSON.stringify({p_phone: document.getElementById("orderPhone").value.trim(), p_items: items, p_name: name, p_surname: surname})
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.message || "تعذر إرسال الطلب");
     cart.clear();
     renderCart();
-    document.getElementById("orderPhone").value = "";
+    document.getElementById("checkoutForm").reset();
     message.textContent = "تم إرسال الطلب بنجاح، رقم الطلب: " + result;
   } catch (error) {
     message.textContent = "تعذر إرسال الطلب: " + error.message;
