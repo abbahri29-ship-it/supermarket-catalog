@@ -629,8 +629,6 @@ main {
     border-radius: 18px 18px 0 0;
   }
 }
-.old-price {color:#89928c;text-decoration:line-through;font-size:13px;font-weight:normal;margin-left:6px}
-.promo-badge {position:absolute;top:8px;left:8px;background:#dc2626;color:white;font-size:12px;font-weight:bold;padding:6px 10px;border-radius:15px}
 </style>
 </head>
 
@@ -764,6 +762,16 @@ main {
       <span>المجموع:</span>
       <span id="total">0 دج</span>
     </div>
+  <form id="checkoutForm" style="margin-top:16px">
+      <label for="orderName">الاسم</label>
+      <input id="orderName" required maxlength="100" autocomplete="given-name" placeholder="الاسم" style="width:100%;padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px">
+      <label for="orderSurname">اللقب</label>
+      <input id="orderSurname" required maxlength="100" autocomplete="family-name" placeholder="اللقب" style="width:100%;padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px">
+      <label for="orderPhone">رقم الهاتف لإرسال الطلب</label>
+      <input id="orderPhone" type="tel" dir="ltr" required pattern="0[567][0-9]{8}" maxlength="10" placeholder="0550123456" style="width:100%;padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px">
+      <button id="sendOrder" class="add" type="submit" style="width:100%">📦 إرسال الطلب</button>
+      <p id="orderMessage" role="status"></p>
+  </form>
   </section>
 
 </main>
@@ -836,15 +844,6 @@ const cart = new Map();
 // PRICE FORMAT
 function money(value) {
   return Number(value || 0).toLocaleString("fr-FR") + " دج";
-}
-
-function hasPromo(p) {
-  return p.promo === true && p.promo_price != null &&
-    Number.isFinite(Number(p.promo_price)) && Number(p.promo_price) >= 0 &&
-    Number(p.promo_price) < Number(p.price);
-}
-function finalPrice(p) {
-  return hasPromo(p) ? Number(p.promo_price) : Number(p.price);
 }
 
 // SCALE OPEN / CLOSE
@@ -968,7 +967,7 @@ async function loadProducts() {
 
     const response = await fetch(
       SUPABASE_URL +
-      "/rest/v1/superat?select=id,name,price,catigory,barcode,image_url,type,promo,promo_price&order=name.asc",
+      "/rest/v1/superat?select=id,name,price,catigory,barcode,image_url,type&order=name.asc",
       {
         method: "GET",
         headers: {
@@ -1053,7 +1052,7 @@ scaleProduct.addEventListener("change", () => {
   calculateScale();
 
   scaleInfo.textContent = product
-    ? product.name + " — " + money(finalPrice(product)) + " للكيلوغرام"
+    ? product.name + " — " + money(product.price) + " للكيلوغرام"
     : "اختار المنتج للبدء.";
 
 });
@@ -1097,7 +1096,7 @@ function calculateScale() {
     return;
   }
 
-  const pricePerKg = finalPrice(product);
+  const pricePerKg = Number(product.price);
 
   const grams = Number(gramsInput.value);
   const amount = Number(amountInput.value);
@@ -1142,7 +1141,7 @@ document.getElementById("addScaleCart").addEventListener("click", () => {
     return;
   }
 
-  const pricePerKg = finalPrice(product);
+  const pricePerKg = Number(product.price);
 
   if (!Number.isFinite(pricePerKg) || pricePerKg <= 0) {
     alert("سعر المنتج غير صحيح.");
@@ -1177,8 +1176,7 @@ document.getElementById("addScaleCart").addEventListener("click", () => {
   }
 
   const finalGrams = Math.round(grams);
-  if (finalGrams < 1) { alert("دخل وزن أكبر"); return; }
-  const finalPrice = Math.round(pricePerKg * finalGrams / 1000 * 100) / 100;
+  const finalPrice = Math.round(price * 100) / 100;
 
   const key = "weight-" + product.id + "-" + finalGrams;
 
@@ -1291,19 +1289,9 @@ function renderProducts() {
     const price = document.createElement("div");
     price.className = "price";
 
-    const suffix = isWeighted ? " / kg" : "";
-    if (hasPromo(product)) {
-      const old = document.createElement("span");
-      old.className = "old-price";
-      old.textContent = money(product.price);
-      price.append(old, document.createTextNode(" " + money(finalPrice(product)) + suffix));
-      const badge = document.createElement("span");
-      badge.className = "promo-badge";
-      badge.textContent = "🔥 تخفيض";
-      imageWrap.appendChild(badge);
-    } else {
-      price.textContent = money(product.price) + suffix;
-    }
+    price.textContent = isWeighted
+      ? money(product.price) + " / kg"
+      : money(product.price);
 
     const addButton = document.createElement("button");
     addButton.className = "add";
@@ -1399,7 +1387,7 @@ function renderCart() {
   cart.forEach((item, key) => {
 
     const subtotal =
-      finalPrice(item.product) * item.quantity;
+      Number(item.product.price || 0) * item.quantity;
 
     total += subtotal;
 
@@ -1457,6 +1445,42 @@ searchElement.addEventListener("input", renderProducts);
 
 // REFRESH
 document.getElementById("reload").addEventListener("click", loadProducts);
+
+// SEND THE CURRENT CART TO THE STORE
+document.getElementById("checkoutForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const message = document.getElementById("orderMessage");
+  const button = document.getElementById("sendOrder");
+  if (!cart.size) { message.textContent = "السلة فارغة"; return; }
+  const name = document.getElementById("orderName").value.trim();
+  const surname = document.getElementById("orderSurname").value.trim();
+  if (!name || !surname) { message.textContent = "أدخل الاسم واللقب"; return; }
+  if (!confirm("تأكيد إرسال الطلب؟")) return;
+  const items = [...cart.entries()].map(([key, item]) => {
+    if (key.startsWith("weight-")) {
+      const parts = key.split("-");
+      return {id: parts[1], quantity: item.quantity, grams: Number(parts[2])};
+    }
+    return {id: key, quantity: item.quantity};
+  });
+  button.disabled = true;
+  message.textContent = "جاري إرسال الطلب...";
+  try {
+    const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/place_order", {
+      method: "POST",
+      headers: {"apikey": SUPABASE_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify({p_phone: document.getElementById("orderPhone").value.trim(), p_items: items, p_name: name, p_surname: surname})
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || "تعذر إرسال الطلب");
+    cart.clear();
+    renderCart();
+    document.getElementById("checkoutForm").reset();
+    message.textContent = "تم إرسال الطلب بنجاح، رقم الطلب: " + result;
+  } catch (error) {
+    message.textContent = "تعذر إرسال الطلب: " + error.message;
+  } finally { button.disabled = false; }
+});
 
 // START
 loadProducts();
