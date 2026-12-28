@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>موقعنا</title><style>*{box-sizing:border-box}body{margin:0;background:#f6f7f8;color:#202a24;font-family:Arial,sans-serif;direction:rtl;padding-bottom:100px}header{background:white;padding:18px 5%;border-bottom:1px solid #edf0ed}h1{font-size:21px;margin:0 0 5px}header p{font-size:13px;color:#89928c;margin:0}main{width:min(900px,94%);margin:20px auto}.panel{background:white;border:1px solid #edf0ed;border-radius:17px;padding:18px;margin-bottom:14px;box-shadow:0 3px 12px #00000008}h2{font-size:19px;color:#10643a}input,textarea,button,a.btn{font:inherit;border-radius:12px;padding:12px;width:100%;margin:6px 0}input,textarea{border:1px solid #d5dfd8;background:white;color:#202a24}textarea{resize:vertical}button,a.btn{border:0;background:#16834b;color:white;font-weight:bold;cursor:pointer;text-align:center;text-decoration:none;display:block}button:disabled{opacity:.5}.bottom-nav{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(440px,94%);display:flex;gap:4px;padding:7px;border-radius:99px;background:white;border:1px solid #e3e8e5;box-shadow:0 8px 24px #0002;z-index:900}.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:54px;font-size:11px;text-decoration:none;color:#65736b;border-radius:99px}.nav-item span{font-size:20px}.nav-item.active{background:#16834b;color:white}.msg{white-space:pre-wrap;overflow-wrap:anywhere}.muted{color:#65736b;font-size:13px}[hidden]{display:none!important}@media(min-width:1100px){body{padding-right:220px;padding-bottom:24px}.bottom-nav{top:0;bottom:0;right:0;left:auto;transform:none;width:220px;flex-direction:column;justify-content:flex-start;padding:24px 14px;border-radius:0}.nav-item{flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 18px;font-size:15px;border-radius:14px}}
+/* ===== SAME LOOK AS THE SHOP ===== */
+body{background:#fff;color:#10251b;font-family:Alexandria,Tahoma,sans-serif}
+header{border-bottom:1px solid #e3e8e5}
+h1{font-weight:800}
+.panel{border:1px solid #e3e8e5;border-radius:18px;box-shadow:none}
+.panel h2{display:flex;align-items:center;gap:9px;color:#10251b;font-weight:800;overflow-wrap:anywhere}
+.panel h2::before{content:"";flex:none;width:11px;height:24px;border-radius:3px;background:#a9dfc5}
+input,textarea{font-size:16px;border:1.5px solid #e3e8e5;border-radius:16px}
+button,a.btn{background:#1c7a57;border-radius:99px;min-height:48px}
+[hidden]{display:none!important}
+.nav-item.active{background:#1c7a57}
+:focus-visible{outline:3px solid #135c40;outline-offset:2px}
+@media(min-width:1000px){
+body{padding:0 220px 30px 0}
+.bottom-nav{top:0;bottom:0;right:0;left:auto;transform:none;width:220px;flex-direction:column;justify-content:flex-start;gap:8px;padding:24px 14px;border-radius:0;border-width:0 0 0 1px;box-shadow:none}
+.nav-item{flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 18px;font-size:15px;border-radius:14px}
+}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap"></head><body><header><h1>موقعنا</h1><p>متجرنا</p></header><main><section class="panel"><h2>📍 موقع المحل</h2><p id="address"></p><a class="btn" id="mapLink" target="_blank" rel="noopener noreferrer">افتح في Google Maps</a></section></main><nav class="bottom-nav"><a class="nav-item " href="index.html"><span>⌂</span>الرئيسية</a><a class="nav-item " href="support.html"><span>💬</span>الدعم</a><a class="nav-item active" href="location.html"><span>📍</span>موقعنا</a></nav><script>
+// بدّل هاذ القيم بعنوان المحل ورابط Google Maps الحقيقي
+const STORE_ADDRESS = "اكتب عنوان المحل هنا";
+const STORE_MAP_URL = "";
+document.getElementById("address").textContent=STORE_ADDRESS;
+const link=document.getElementById("mapLink");
+if(STORE_MAP_URL.startsWith("https://"))link.href=STORE_MAP_URL;
+else{link.hidden=true;document.getElementById("address").textContent="الموقع لم يضف بعد";}
+</script></body></html>
